@@ -55,3 +55,43 @@ export interface ApiStatusResponse {
   displayName?: string;
   expiresAt?: number;
 }
+
+export interface AnalyticsBucket {
+  label: string;
+  total: number;
+  published: number;
+  failed: number;
+  scheduled: number;
+}
+
+export interface AnalyticsCount {
+  label: string;
+  count: number;
+}
+
+export interface ApiAnalyticsResponse {
+  summary: {
+    total: number;
+    published: number;
+    scheduled: number;
+    failed: number;
+    canceled: number;
+    publishing: number;
+    successRate: number;
+    postsThisWeek: number;
+    postsThisMonth: number;
+    totalImages: number;
+    averageImages: number;
+    averageTextLength: number;
+  };
+  contentMix: {
+    textOnly: number;
+    imageOnly: number;
+    textAndImages: number;
+    multiImage: number;
+  };
+  weekly: AnalyticsBucket[];
+  hourly: AnalyticsBucket[];
+  failureReasons: AnalyticsCount[];
+  nextScheduled: Array<Pick<PostRecord, "id" | "text" | "scheduledFor" | "imagePaths">>;
+}

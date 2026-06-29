@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LinkedIn Poster — Control</title>
+<style>
+  :root {
+    --ink: #0e1217;
+    --panel: #161b22;
+    --panel-2: #1c232c;
+    --line: #2a323d;
+    --text: #e7ecf1;
+    --muted: #8a97a6;
+    --faint: #5b6776;
+    --live: #3ad29f;
+    --wait: #f0b54c;
+    --fail: #f0645f;
+    --busy: #5aa9ff;
+    --act: #2f6fed;
+    --act-hi: #4886ff;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--text); font-family: var(--sans); }
+  body { padding: 20px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  a { color: var(--act-hi); }
+  button { font-family: var(--sans); cursor: pointer; }
+  input, textarea, select { font-family: var(--sans); }
+
+  /* ---- top bar ---- */
+  .bar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+  .brand h1 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; margin: 0; font-weight: 700; }
+  .brand .sub { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .srv { display: flex; align-items: center; gap: 6px; }
+  .srv label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .srv input {
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    font-family: var(--mono); font-size: 12px; padding: 7px 9px; border-radius: 6px; width: 210px;
+  }
+  .heart {
+    display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px;
+    padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.live { background: var(--live); box-shadow: 0 0 0 0 rgba(58,210,159,.55); animation: pulse 2s infinite; }
+  .dot.down { background: var(--fail); }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(58,210,159,.5); }
+    70% { box-shadow: 0 0 0 7px rgba(58,210,159,0); }
+    100% { box-shadow: 0 0 0 0 rgba(58,210,159,0); }
+  }
+
+  /* ---- layout ---- */
+  .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 18px; align-items: start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } body { padding: 14px; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 18px; margin-bottom: 18px; }
+  .panel h2 {
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 14px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+  }
+  .panel h2 .tick { font-family: var(--mono); color: var(--faint); font-weight: 400; letter-spacing: 0; }
+
+  /* ---- connection ---- */
+  .conn { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .who { font-family: var(--mono); font-size: 13px; }
+  .who .name { color: var(--live); font-weight: 600; }
+  .who .exp { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
+  .btn {
+    background: var(--act); color: #fff; border: none; padding: 9px 15px; border-radius: 7px;
+    font-size: 13px; font-weight: 600;
+  }
+  .btn:hover { background: var(--act-hi); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:hover { border-color: var(--muted); background: var(--panel-2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.sm { padding: 6px 11px; font-size: 12px; }
+
+  /* ---- composer ---- */
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 3px; margin-bottom: 12px; }
+  .seg button { background: transparent; border: none; color: var(--muted); padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+  .seg button.on { background: var(--act); color: #fff; }
+  textarea#text {
+    width: 100%; min-height: 130px; resize: vertical; background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 11px 12px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+  .count { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-left: auto; }
+  .count.over { color: var(--fail); }
+  input[type="datetime-local"], input[type="number"], input[type="date"] {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    font-family: var(--mono); font-size: 12px; padding: 7px 9px; border-radius: 7px; color-scheme: dark;
+  }
+  .files label { font-family: var(--mono); font-size: 11px; color: var(--muted); cursor: pointer; }
+  input[type="file"] { font-family: var(--mono); font-size: 11px; color: var(--muted); max-width: 220px; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .thumbs img { width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+
+  /* ---- queue ---- */
+  .qgroup { margin-bottom: 16px; }
+  .qgroup > .lbl { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
+  .post { display: flex; gap: 11px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .post:first-of-type { border-top: none; }
+  .rail { width: 9px; flex: none; display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+  .rail .mk { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .mk.scheduled { background: var(--wait); }
+  .mk.publishing { background: var(--busy); animation: pulse 1.4s infinite; }
+  .mk.published { background: var(--live); }
+  .mk.failed { background: var(--fail); }
+  .mk.canceled { background: var(--faint); }
+  .pbody { flex: 1; min-width: 0; }
+  .pmeta { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .badge { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.scheduled { color: var(--wait); border-color: rgba(240,181,76,.4); }
+  .badge.published { color: var(--live); border-color: rgba(58,210,159,.4); }
+  .badge.failed { color: var(--fail); border-color: rgba(240,100,95,.4); }
+  .badge.publishing { color: var(--busy); border-color: rgba(90,169,255,.4); }
+  .badge.canceled { color: var(--faint); }
+  .ptime { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .ptext { font-size: 13px; color: var(--text); white-space: pre-wrap; word-break: break-word; max-height: 4.5em; overflow: hidden; }
+  .pfoot { display: flex; align-items: center; gap: 12px; margin-top: 5px; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .pfoot a { font-size: 11px; }
+  .link-cancel { background: none; border: none; color: var(--fail); font-family: var(--mono); font-size: 11px; padding: 0; cursor: pointer; text-decoration: underline; }
+  .perr { color: var(--fail); font-family: var(--mono); font-size: 11px; margin-top: 4px; word-break: break-word; }
+
+  /* ---- generator ---- */
+  .gen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .days { display: flex; gap: 4px; flex-wrap: wrap; }
+  .days button { background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 11px; padding: 5px 8px; border-radius: 6px; }
+  .days button.on { background: var(--act); color: #fff; border-color: var(--act); }
+  .slot { display: flex; gap: 9px; align-items: flex-start; padding: 9px 0; border-top: 1px dashed var(--line); }
+  .slot .when { font-family: var(--mono); font-size: 11px; color: var(--wait); white-space: nowrap; padding-top: 8px; width: 92px; flex: none; }
+  .slot textarea { flex: 1; min-height: 40px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 7px 9px; font-size: 12px; resize: vertical; }
+
+  /* ---- banners / toast ---- */
+  .banner { padding: 11px 13px; border-radius: 9px; font-size: 13px; margin-bottom: 16px; display: none; }
+  .banner.show { display: block; }
+  .banner.err { background: rgba(240,100,95,.1); border: 1px solid rgba(240,100,95,.35); color: #ffb3b0; }
+  .banner.err code { font-family: var(--mono); background: rgba(0,0,0,.3); padding: 1px 5px; border-radius: 4px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--panel-2); border: 1px solid var(--line); padding: 11px 18px; border-radius: 9px; font-size: 13px; opacity: 0; transition: all .25s; pointer-events: none; z-index: 50; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.ok { border-color: rgba(58,210,159,.5); }
+  .toast.bad { border-color: rgba(240,100,95,.5); }
+  .empty { font-family: var(--mono); font-size: 12px; color: var(--faint); padding: 8px 0; }
+
+  /* ---- analytics note ---- */
+  .note { font-size: 13px; color: var(--muted); }
+  .note strong { color: var(--text); }
+  .note code { font-family: var(--mono); font-size: 12px; color: var(--wait); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="brand">
+    <h1>LinkedIn Poster</h1>
+    <span class="sub">// local control</span>
+  </div>
+  <div class="srv">
+    <label for="srv">server</label>
+    <input id="srv" value="http://localhost:4790" spellcheck="false" />
+  </div>
+  <div class="heart" id="heart">
+    <span class="dot" id="hdot"></span>
+    <span id="hlabel">connecting…</span>
+  </div>
+</div>
+
+<div class="banner err" id="errbanner"></div>
+
+<div class="grid">
+  <!-- LEFT -->
+  <div>
+    <div class="panel">
+      <h2>Connection</h2>
+      <div class="conn" id="conn">
+        <div class="who" id="who">Checking server…</div>
+        <button class="btn" id="connectBtn" style="margin-left:auto">Connect LinkedIn</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Compose</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="now" class="on">Post now</button>
+        <button data-mode="schedule">Schedule</button>
+      </div>
+      <textarea id="text" placeholder="Write your post…"></textarea>
+      <div class="row">
+        <div class="files">
+          <input type="file" id="images" accept="image/*" multiple />
+        </div>
+        <span class="count" id="count">0 / 3000</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="row" id="schedRow" style="display:none">
+        <label style="font-family:var(--mono);font-size:11px;color:var(--muted)">fires at</label>
+        <input type="datetime-local" id="when" />
+      </div>
+      <div class="row">
+        <button class="btn" id="submitBtn" style="margin-left:auto">Post now</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Schedule generator</h2>
+      <div class="gen-grid">
+        <div class="field">
+          <label>start date</label>
+          <input type="date" id="genStart" />
+        </div>
+        <div class="field">
+          <label>time of day</label>
+          <input type="time" id="genTime" value="09:30" />
+        </div>
+        <div class="field">
+          <label>how many posts</label>
+          <input type="number" id="genCount" value="6" min="1" max="60" />
+        </div>
+        <div class="field">
+          <label>on these days</label>
+          <div class="days" id="genDays"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn ghost sm" id="genBtn">Generate slots</button>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--faint)" id="genHint"></span>
+      </div>
+      <div id="slots"></div>
+      <div class="actions" id="genActions" style="display:none">
+        <button class="btn sm" id="pushAll">Schedule all filled</button>
+        <button class="btn ghost sm" id="icsGen">Export .ics</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+    <div class="panel">
+      <h2>Queue <span class="tick" id="qtick"></span></h2>
+      <div id="queue"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Calendar</h2>
+      <div class="note">Export everything currently <strong>scheduled</strong> as a calendar file you can import into Google Calendar, Apple Calendar, or Outlook.</div>
+      <div class="actions">
+        <button class="btn ghost sm" id="icsQueue">Export scheduled → .ics</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Analytics</h2>
+      <div class="note">
+        Not available through this app, and that's a permissions wall, not a missing feature. Your OAuth scopes are <code>openid profile w_member_social</code> — write-only posting. Reading impressions, reactions, or follower data needs LinkedIn's <strong>Community Management API</strong> (a separately reviewed partner program), and personal-profile analytics aren't exposed by API to anyone. No honest numbers can appear here, so none are shown.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const srvInput = $("srv");
+  const base = () => srvInput.value.replace(/\/+$/, "");
+
+  let mode = "now";
+  let pickedFiles = [];
+  let lastPollOk = false;
+
+  // ---------- helpers ----------
+  function toast(msg, kind) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show " + (kind || "");
+    setTimeout(() => (t.className = "toast"), 2600);
+  }
+  function showErr(html) {
+    const b = $("errbanner");
+    if (!html) { b.className = "banner err"; b.innerHTML = ""; return; }
+    b.className = "banner err show"; b.innerHTML = html;
+  }
+  function fmt(ts) {
+    if (!ts) return "—";
+    const d = new Date(ts);
+    return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function rel(ts) {
+    const diff = ts - Date.now();
+    const m = Math.round(Math.abs(diff) / 60000);
+    if (m < 1) return diff >= 0 ? "in <1 min" : "just now";
+    if (m < 60) return diff >= 0 ? `in ${m} min` : `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 48) return diff >= 0 ? `in ${h} h` : `${h} h ago`;
+    const dd = Math.round(h / 24);
+    return diff >= 0 ? `in ${dd} d` : `${dd} d ago`;
+  }
+  function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  // ---------- network ----------
+  async function api(path, opts) {
+    const res = await fetch(base() + path, opts);
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).error || ""; } catch (e) {}
+      throw new Error(detail || `HTTP ${res.status}`);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+  function connectionDownBanner() {
+    showErr(
+      `Can't reach the server at <code>${esc(base())}</code>. Three things to check: ` +
+      `<b>1)</b> the server is running (<code>pnpm run dev</code>), ` +
+      `<b>2)</b> you applied the CORS patch (<code>src/cors.ts</code> + <code>app.use(cors)</code>) and restarted, ` +
+      `<b>3)</b> the URL above matches your <code>PORT</code>.`
+    );
+  }
+
+  // ---------- status / heartbeat ----------
+  async function pollStatus() {
+    try {
+      const s = await api("/api/status");
+      lastPollOk = true;
+      showErr(null);
+      $("hdot").className = "dot live";
+      $("hlabel").textContent = "server live";
+      const who = $("who");
+      if (s.connected) {
+        const exp = s.expiresAt ? `token ${rel(s.expiresAt)} from expiry` : "";
+        who.innerHTML = `<span class="name">● ${esc(s.displayName || "Connected")}</span><span class="exp">${exp}</span>`;
+        $("connectBtn").textContent = "Reconnect";
+      } else {
+        who.innerHTML = `<span style="color:var(--wait)">Not connected to LinkedIn</span>`;
+        $("connectBtn").textContent = "Connect LinkedIn";
+      }
+    } catch (e) {
+      lastPollOk = false;
+      $("hdot").className = "dot down";
+      $("hlabel").textContent = "server offline";
+      $("who").innerHTML = `<span style="color:var(--fail)">Server unreachable</span>`;
+      connectionDownBanner();
+    }
+  }
+
+  // ---------- queue ----------
+  function postEl(p) {
+    const el = document.createElement("div");
+    el.className = "post";
+    const urn = p.linkedinPostUrn;
+    const link = urn ? `<a href="https://www.linkedin.com/feed/update/${encodeURIComponent(urn)}" target="_blank" rel="noopener">view on LinkedIn ↗</a>` : "";
+    const imgs = (p.imagePaths && p.imagePaths.length) ? `${p.imagePaths.length} image${p.imagePaths.length > 1 ? "s" : ""}` : "";
+    const cancel = p.status === "scheduled" ? `<button class="link-cancel" data-cancel="${p.id}">cancel</button>` : "";
+    const err = p.status === "failed" && p.error ? `<div class="perr">${esc(p.error)}</div>` : "";
+    const stamp = p.status === "published" ? `published ${fmt(p.publishedAt)}` :
+                  p.status === "scheduled" ? `fires ${fmt(p.scheduledFor)} · ${rel(p.scheduledFor)}` :
+                  fmt(p.scheduledFor);
+    el.innerHTML =
+      `<div class="rail"><span class="mk ${p.status}"></span></div>` +
+      `<div class="pbody">` +
+        `<div class="pmeta"><span class="badge ${p.status}">${p.status}</span><span class="ptime">${stamp}</span></div>` +
+        `<div class="ptext">${esc(p.text) || "<span style='color:var(--faint)'>(no text)</span>"}</div>` +
+        `<div class="pfoot">${imgs ? `<span>${imgs}</span>` : ""}${link}${cancel}</div>` +
+        err +
+      `</div>`;
+    return el;
+  }
+
+  async function pollPosts() {
+    let posts;
+    try { posts = await api("/api/posts"); }
+    catch (e) { return; }
+    const wrap = $("queue");
+    wrap.innerHTML = "";
+    if (!posts.length) { wrap.innerHTML = `<div class="empty">No posts yet. Compose one on the left.</div>`; $("qtick").textContent = ""; return; }
+
+    const upcoming = posts.filter((p) => p.status === "scheduled" || p.status === "publishing")
+      .sort((a, b) => a.scheduledFor - b.scheduledFor);
+    const history = posts.filter((p) => !(p.status === "scheduled" || p.status === "publishing"))
+      .sort((a, b) => (b.publishedAt || b.scheduledFor) - (a.publishedAt || a.scheduledFor));
+
+    $("qtick").textContent = `${upcoming.length} upcoming · ${history.length} done`;
+
+    if (upcoming.length) {
+      const g = document.createElement("div"); g.className = "qgroup";
+      g.innerHTML = `<p class="lbl">Upcoming</p>`;
+      upcoming.forEach((p) => g.appendChild(postEl(p)));
+      wrap.appendChild(g);
+    }
+    if (history.length) {
+      const g = document.createElement("div"); g.className = "qgroup";
+      g.innerHTML = `<p class="lbl">History</p>`;
+      history.forEach((p) => g.appendChild(postEl(p)));
+      wrap.appendChild(g);
+    }
+
+    wrap.querySelectorAll("[data-cancel]").forEach((b) => {
+      b.onclick = async () => {
+        try { await api("/api/posts/" + b.dataset.cancel, { method: "DELETE" }); toast("Post canceled", "ok"); pollPosts(); }
+        catch (e) { toast("Cancel failed: " + e.message, "bad"); }
+      };
+    });
+  }
+
+  // ---------- compose ----------
+  $("modeSeg").querySelectorAll("button").forEach((b) => {
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      $("modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      $("schedRow").style.display = mode === "schedule" ? "flex" : "none";
+      $("submitBtn").textContent = mode === "schedule" ? "Schedule post" : "Post now";
+    };
+  });
+
+  $("text").addEventListener("input", (e) => {
+    const n = e.target.value.length;
+    const c = $("count");
+    c.textContent = `${n} / 3000`;
+    c.classList.toggle("over", n > 3000);
+  });
+
+  $("images").addEventListener("change", (e) => {
+    pickedFiles = Array.from(e.target.files).slice(0, 9);
+    const big = pickedFiles.find((f) => f.size > 8 * 1024 * 1024);
+    if (big) { toast("Each image must be under 8 MB", "bad"); pickedFiles = pickedFiles.filter((f) => f.size <= 8 * 1024 * 1024); }
+    const t = $("thumbs"); t.innerHTML = "";
+    pickedFiles.forEach((f) => { const img = document.createElement("img"); img.src = URL.createObjectURL(f); t.appendChild(img); });
+  });
+
+  $("submitBtn").onclick = async () => {
+    const text = $("text").value.trim();
+    if (!text && pickedFiles.length === 0) { toast("Need text or an image", "bad"); return; }
+    if (text.length > 3000) { toast("Over the 3000-char limit", "bad"); return; }
+
+    const fd = new FormData();
+    fd.append("text", text);
+    if (mode === "schedule") {
+      const w = $("when").value;
+      if (!w) { toast("Pick a date and time", "bad"); return; }
+      if (new Date(w).getTime() <= Date.now()) { toast("Scheduled time must be in the future", "bad"); return; }
+      fd.append("scheduledFor", w);
+      fd.append("publishNow", "false");
+    } else {
+      fd.append("scheduledFor", "");
+      fd.append("publishNow", "true");
+    }
+    pickedFiles.forEach((f) => fd.append("images", f));
+
+    const btn = $("submitBtn"); btn.disabled = true; const orig = btn.textContent; btn.textContent = "Working…";
+    try {
+      await api("/api/posts", { method: "POST", body: fd });
+      toast(mode === "schedule" ? "Scheduled ✓" : "Posted ✓", "ok");
+      $("text").value = ""; $("count").textContent = "0 / 3000";
+      pickedFiles = []; $("images").value = ""; $("thumbs").innerHTML = "";
+      pollPosts();
+    } catch (e) {
+      toast("Failed: " + e.message, "bad");
+    } finally { btn.disabled = false; btn.textContent = orig; }
+  };
+
+  $("connectBtn").onclick = () => window.open(base() + "/auth/linkedin", "_blank");
+
+  // ---------- schedule generator ----------
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  let chosenDays = new Set([1, 3, 5]); // Mon/Wed/Fri
+  let generated = [];
+
+  (function buildDays() {
+    const wrap = $("genDays");
+    DAYS.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.textContent = d; b.classList.toggle("on", chosenDays.has(i));
+      b.onclick = () => { chosenDays.has(i) ? chosenDays.delete(i) : chosenDays.add(i); b.classList.toggle("on"); };
+      wrap.appendChild(b);
+    });
+    const today = new Date(); today.setDate(today.getDate() + 1);
+    $("genStart").value = today.toISOString().slice(0, 10);
+  })();
+
+  function localStamp(d) {
+    // YYYY-MM-DDTHH:MM in local time — matches what the server parses with new Date()
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  $("genBtn").onclick = () => {
+    const start = $("genStart").value;
+    const time = $("genTime").value || "09:30";
+    const count = Math.max(1, Math.min(60, parseInt($("genCount").value, 10) || 1));
+    if (!start) { toast("Pick a start date", "bad"); return; }
+    if (chosenDays.size === 0) { toast("Pick at least one day", "bad"); return; }
+
+    const [hh, mm] = time.split(":").map(Number);
+    const cursor = new Date(start + "T00:00:00");
+    cursor.setHours(hh, mm, 0, 0);
+    generated = [];
+    let guard = 0;
+    while (generated.length < count && guard < 400) {
+      guard++;
+      if (chosenDays.has(cursor.getDay()) && cursor.getTime() > Date.now()) {
+        generated.push({ when: new Date(cursor), text: "" });
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    renderSlots();
+    $("genHint").textContent = `${generated.length} slot${generated.length !== 1 ? "s" : ""} generated`;
+  };
+
+  function renderSlots() {
+    const wrap = $("slots"); wrap.innerHTML = "";
+    generated.forEach((s, i) => {
+      const row = document.createElement("div"); row.className = "slot";
+      const when = document.createElement("div"); when.className = "when";
+      when.textContent = s.when.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const ta = document.createElement("textarea");
+      ta.placeholder = "Draft for this slot…"; ta.value = s.text;
+      ta.oninput = (e) => (generated[i].text = e.target.value);
+      row.appendChild(when); row.appendChild(ta);
+      wrap.appendChild(row);
+    });
+    $("genActions").style.display = generated.length ? "flex" : "none";
+  }
+
+  $("pushAll").onclick = async () => {
+    const filled = generated.filter((s) => s.text.trim());
+    if (!filled.length) { toast("Fill in at least one slot first", "bad"); return; }
+    let ok = 0, bad = 0;
+    for (const s of filled) {
+      const fd = new FormData();
+      fd.append("text", s.text.trim());
+      fd.append("scheduledFor", localStamp(s.when));
+      fd.append("publishNow", "false");
+      try { await api("/api/posts", { method: "POST", body: fd }); ok++; }
+      catch (e) { bad++; }
+    }
+    toast(`Scheduled ${ok}${bad ? `, ${bad} failed` : ""}`, bad ? "bad" : "ok");
+    pollPosts();
+  };
+
+  // ---------- .ics export ----------
+  function icsFrom(events, name) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const utc = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+    const fold = (s) => s.replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//linkedin-poster//control//EN", "CALSCALE:GREGORIAN"];
+    events.forEach((e, i) => {
+      const start = new Date(e.when);
+      const end = new Date(start.getTime() + 15 * 60000);
+      const title = (e.text || "LinkedIn post").split("\n")[0].slice(0, 70) || "LinkedIn post";
+      out.push("BEGIN:VEVENT",
+        `UID:lp-${start.getTime()}-${i}@linkedin-poster`,
+        `DTSTAMP:${utc(new Date())}`,
+        `DTSTART:${utc(start)}`,
+        `DTEND:${utc(end)}`,
+        `SUMMARY:${fold("LinkedIn: " + title)}`,
+        `DESCRIPTION:${fold(e.text || "")}`,
+        "END:VEVENT");
+    });
+    out.push("END:VCALENDAR");
+    const blob = new Blob([out.join("\r\n")], { type: "text/calendar" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  }
+
+  $("icsGen").onclick = () => {
+    const ev = generated.filter((s) => s.text.trim() || true).map((s) => ({ when: s.when, text: s.text }));
+    if (!ev.length) { toast("Generate slots first", "bad"); return; }
+    icsFrom(ev, "linkedin-schedule.ics");
+    toast("Calendar downloaded", "ok");
+  };
+
+  $("icsQueue").onclick = async () => {
+    let posts;
+    try { posts = await api("/api/posts"); } catch (e) { toast("Server unreachable", "bad"); return; }
+    const ev = posts.filter((p) => p.status === "scheduled").map((p) => ({ when: p.scheduledFor, text: p.text }));
+    if (!ev.length) { toast("Nothing scheduled to export", "bad"); return; }
+    icsFrom(ev, "linkedin-scheduled.ics");
+    toast(`Exported ${ev.length} scheduled post${ev.length > 1 ? "s" : ""}`, "ok");
+  };
+
+  // ---------- boot ----------
+  srvInput.addEventListener("change", () => { pollStatus(); pollPosts(); });
+  pollStatus(); pollPosts();
+  setInterval(pollStatus, 5000);
+  setInterval(pollPosts, 5000);
+})();
+</script>
+</body>
+</html>

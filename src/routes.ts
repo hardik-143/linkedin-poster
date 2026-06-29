@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import express, { type Request, type Response, type Router } from "express";
 import multer from "multer";
+import { buildAnalytics } from "./analytics";
 import { config } from "./config";
 import { cancelPost, createPost, getToken, listPosts } from "./db";
 import { completeAuthorization, getAuthorizationUrl } from "./linkedin";
@@ -78,6 +79,10 @@ export function buildRouter(): Router {
 
   router.get("/api/posts", (_req: Request, res: Response) => {
     res.json(listPosts());
+  });
+
+  router.get("/api/analytics", (_req: Request, res: Response) => {
+    res.json(buildAnalytics(listPosts()));
   });
 
   router.post("/api/posts", upload.array("images", 9), async (req: Request, res: Response) => {
