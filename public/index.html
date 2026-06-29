@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LinkedIn Poster</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-eyebrow">BUILD LOG</span>
+        <h1>LinkedIn Poster</h1>
+      </div>
+      <div id="connectionPill" class="connection-pill connection-pill--unknown">Checking connection&hellip;</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card composer" aria-label="Compose a post">
+      <div class="field">
+        <label for="postText">What do you want to say</label>
+        <textarea
+          id="postText"
+          maxlength="3000"
+          rows="6"
+          placeholder="Shipped something this week. Here's what changed and why..."
+        ></textarea>
+        <div class="char-count"><span id="charCount">0</span> / 3000</div>
+      </div>
+
+      <div class="field">
+        <label for="imageInput">Images <span class="muted">(optional, up to 9, one becomes a single image post, multiple become a carousel)</span></label>
+        <input id="imageInput" type="file" accept="image/*" multiple />
+        <div id="imagePreviews" class="image-previews"></div>
+      </div>
+
+      <div class="field">
+        <span class="label-like">When</span>
+        <div class="when-toggle" role="radiogroup" aria-label="When to publish">
+          <button type="button" class="toggle-btn is-active" data-mode="now">Post now</button>
+          <button type="button" class="toggle-btn" data-mode="schedule">Schedule for later</button>
+        </div>
+        <input id="scheduleInput" type="datetime-local" class="schedule-input hidden" />
+      </div>
+
+      <div class="composer-footer">
+        <div id="formError" class="form-error" role="alert"></div>
+        <button id="submitBtn" type="button" class="primary-btn">Post now</button>
+      </div>
+    </section>
+
+    <section class="queue" aria-label="Post queue">
+      <h2>Queue</h2>
+      <div id="queueList" class="queue-list">
+        <p class="empty-state">Nothing here yet. Posts you create above will show up in this list.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Runs locally against the LinkedIn Posts API. Scheduling happens here, not on LinkedIn's side, so this process needs to stay running for scheduled posts to fire.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
