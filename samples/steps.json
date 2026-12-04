@@ -1,0 +1,6 @@
+{"layout":"steps","kicker":"Next.js + Google reviews","title":"Swap hand-typed testimonials for live Google reviews","items":[
+{"title":"Get Business Profile API access first","body":"Approval takes days. The Places API only returns 5 reviews, so it is your fallback, not the plan."},
+{"title":"Fetch every review on the server","body":"Page through the reviews endpoint in a server component. No keys reach the browser."},
+{"title":"Cache for 2 days, not per request","body":"Reviews change slowly. A 48h revalidate keeps you far under quota."},
+{"title":"Delete the old CMS fields","body":"Remove the static quote fields from schema, queries and generated types so nobody edits a dead field."}],
+"takeaway":"Real reviews, one API call every two days."}
