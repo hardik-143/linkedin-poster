@@ -84,8 +84,10 @@ public/
 into the same file (`status`, `post_url`) and `queue/_status.json`.
 
 One-time setup:
-1. `pnpm dev`, open http://localhost:4790, click **Connect LinkedIn**.
-2. `pnpm export-token` prints `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN`.
+1. Put `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `.env`.
+2. `node scripts/get-token.mjs` (no install needed, any Node ≥ 18) opens LinkedIn sign-in and prints
+   `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN`. (`pnpm export-token` does the same from the dashboard's
+   database, but the dashboard needs Node ≤ 24: `better-sqlite3` 11 does not build on Node 25+; see `.nvmrc`.)
 3. GitHub → this repo → Settings → Secrets and variables → Actions → add both as repository secrets.
 4. Optional: repository variable `LINKEDIN_API_VERSION` (YYYYMM) if LinkedIn retires the default version.
 
