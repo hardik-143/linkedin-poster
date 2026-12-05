@@ -1,7 +1,9 @@
 {
-  "last_run": "2026-12-05T11:17:08.736Z",
+  "last_run": "2026-12-05T11:32:07.882Z",
   "posted": [],
-  "failed": [],
+  "failed": [
+    "linkedin-lighthouse-issues.json"
+  ],
   "token_ok": true,
   "token_expires": "2027-02-03"
 }

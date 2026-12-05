@@ -5,5 +5,8 @@
     "https://raw.githubusercontent.com/hardik-143/linkedin-poster/content-assets/covers/2026-12-09-lighthouse-issues.png"
   ],
   "post_at": "2026-12-05T17:00:00+05:30",
-  "status": "pending"
+  "status": "failed",
+  "attempts": 1,
+  "error": "LinkedIn 426 on /rest/images?action=initializeUpload: {\"status\":426,\"code\":\"NONEXISTENT_VERSION\",\"message\":\"Requested version 20251001 is not active\"}",
+  "auth_error": false
 }
