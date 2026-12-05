@@ -76,3 +76,18 @@ src/
 public/
   index.html / styles.css / app.js   the dashboard, no build step
 ```
+
+## Posting from GitHub Actions (no laptop needed)
+
+`.github/workflows/post-linkedin.yml` runs every 15 minutes and posts each item in `queue/*.json` on branch
+`content-assets` whose `post_at` has passed (`scripts/post-due.mjs`, no dependencies). Results are written back
+into the same file (`status`, `post_url`) and `queue/_status.json`.
+
+One-time setup:
+1. `pnpm dev`, open http://localhost:4790, click **Connect LinkedIn**.
+2. `pnpm export-token` prints `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN`.
+3. GitHub → this repo → Settings → Secrets and variables → Actions → add both as repository secrets.
+4. Optional: repository variable `LINKEDIN_API_VERSION` (YYYYMM) if LinkedIn retires the default version.
+
+LinkedIn gives personal apps a 60-day token and no refresh token: repeat steps 1–3 before it expires.
+A 401 shows up as `"token_ok": false` in `queue/_status.json`.

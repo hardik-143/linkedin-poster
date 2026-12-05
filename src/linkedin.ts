@@ -180,6 +180,17 @@ async function waitUntilImageReady(accessToken: string, imageUrn: string, attemp
   throw new Error(`Image ${imageUrn} did not finish processing in time`);
 }
 
+/**
+ * The Posts API reads commentary as "little text": | { } @ [ ] ( ) < > # \ * _ ~
+ * must be escaped or the post is cut short. Hashtags become {hashtag|\#|tag}
+ * so they stay clickable.
+ */
+export function escapeLittleText(s: string): string {
+  return s
+    .replace(/[\\|{}@[\]()<>#*_~]/g, (c) => "\\" + c)
+    .replace(/\\#([\p{L}\p{N}\\_]+)/gu, (_m, tag: string) => `{hashtag|\\#|${tag.replace(/\\_/g, "_")}}`);
+}
+
 export interface PublishResult {
   postUrn: string;
 }
@@ -208,7 +219,7 @@ export async function publishToLinkedIn(
     headers: { ...restHeaders(accessToken), "Content-Type": "application/json" },
     body: JSON.stringify({
       author: personUrn,
-      commentary: text,
+      commentary: escapeLittleText(text),
       visibility: "PUBLIC",
       distribution: {
         feedDistribution: "MAIN_FEED",
