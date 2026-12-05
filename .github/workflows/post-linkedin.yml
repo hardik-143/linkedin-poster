@@ -1,7 +1,8 @@
 name: Post due LinkedIn items
 
-# Every 15 minutes: post anything in queue/ (branch content-assets) whose post_at has passed.
-# The queue is written by the content pipeline; only approved posts ever reach it.
+# Every 15 minutes: post every LinkedIn note in the Obsidian vault ("Content Pipeline/Queue") that is
+# status: scheduled and whose post_date/post_time (IST) has passed, then write the result back into the note.
+# Only notes you dropped on the review page's calendar are ever "scheduled".
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -41,9 +42,9 @@ jobs:
           node-version: 22
 
       - name: Post due items
-        if: ${{ hashFiles('queue/*.json') != '' }}
         env:
           LINKEDIN_TOKEN_KEY: ${{ secrets.LINKEDIN_TOKEN_KEY }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
           LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION }}
           PROBE: ${{ inputs.probe && '1' || '' }}
         run: node _main/scripts/post-due.mjs queue
