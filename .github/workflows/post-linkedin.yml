@@ -38,8 +38,7 @@ jobs:
       - name: Post due items
         if: ${{ hashFiles('queue/*.json') != '' }}
         env:
-          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
-          LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+          LINKEDIN_TOKEN_KEY: ${{ secrets.LINKEDIN_TOKEN_KEY }}
           LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION }}
         run: node _main/scripts/post-due.mjs queue
 

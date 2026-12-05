@@ -9,8 +9,7 @@
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "export-token": "tsx src/export-token.ts",
-    "get-token": "node scripts/get-token.mjs"
+    "export-token": "tsx src/export-token.ts"
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",

@@ -77,19 +77,27 @@ public/
   index.html / styles.css / app.js   the dashboard, no build step
 ```
 
-## Posting from GitHub Actions (no laptop needed)
+## Posting from GitHub Actions (nothing runs on your computer)
 
 `.github/workflows/post-linkedin.yml` runs every 15 minutes and posts each item in `queue/*.json` on branch
-`content-assets` whose `post_at` has passed (`scripts/post-due.mjs`, no dependencies). Results are written back
-into the same file (`status`, `post_url`) and `queue/_status.json`.
+`content-assets` whose `post_at` has passed (`scripts/post-due.mjs`, no dependencies). Results go back into the
+same file (`status`, `post_url`) and `queue/_status.json` (`token_ok`, `token_expires`).
 
-One-time setup:
-1. Put `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `.env`.
-2. `node scripts/get-token.mjs` (no install needed, any Node ≥ 18) opens LinkedIn sign-in and prints
-   `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN`. (`pnpm export-token` does the same from the dashboard's
-   database, but the dashboard needs Node ≤ 24: `better-sqlite3` 11 does not build on Node 25+; see `.nvmrc`.)
-3. GitHub → this repo → Settings → Secrets and variables → Actions → add both as repository secrets.
-4. Optional: repository variable `LINKEDIN_API_VERSION` (YYYYMM) if LinkedIn retires the default version.
+The LinkedIn token is created by the **LinkedIn login** workflow and stored encrypted in `auth/token.enc` on
+`content-assets` (AES-256-GCM, key from the `LINKEDIN_TOKEN_KEY` secret). `auth/token-meta.json` holds only the
+expiry date.
 
-LinkedIn gives personal apps a 60-day token and no refresh token: repeat steps 1–3 before it expires.
-A 401 shows up as `"token_ok": false` in `queue/_status.json`.
+One-time setup (GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret):
+- `LINKEDIN_CLIENT_ID`: `78ms2fjt8z8300`
+- `LINKEDIN_CLIENT_SECRET`: from the LinkedIn app's Auth tab
+- `LINKEDIN_TOKEN_KEY`: any long random string (it encrypts the token; never change it, or log in again after)
+
+The LinkedIn app's Auth tab must list the redirect URL `https://github.com/hardik-143/linkedin-poster`.
+
+Log in (now, then every 60 days: LinkedIn gives personal apps no refresh token):
+1. Open https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=78ms2fjt8z8300&redirect_uri=https%3A%2F%2Fgithub.com%2Fhardik-143%2Flinkedin-poster&scope=openid%20profile%20w_member_social&state=login and click **Allow**.
+2. You land on this repo's page. Copy the whole address-bar URL.
+3. Actions → **LinkedIn login** → Run workflow → paste it → Run. (The code works once and expires within minutes.)
+
+Optional: repository variable `LINKEDIN_API_VERSION` (YYYYMM) if LinkedIn retires the default version.
+The local dashboard (`pnpm dev`) is separate and needs Node ≤ 24 (`better-sqlite3` 11); see `.nvmrc`.

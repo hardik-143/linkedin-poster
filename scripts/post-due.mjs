@@ -10,14 +10,17 @@
 // A failed item is retried on later runs up to 3 attempts, unless LinkedIn rejected the token.
 // queue/_status.json records the last run so the pipeline can spot an expired token.
 //
-// Env: LINKEDIN_ACCESS_TOKEN, LINKEDIN_PERSON_URN (secrets), LINKEDIN_API_VERSION (optional, YYYYMM).
+// Token: auth/token.enc (written by the "LinkedIn login" workflow, decrypted with the LINKEDIN_TOKEN_KEY secret),
+// or LINKEDIN_ACCESS_TOKEN + LINKEDIN_PERSON_URN env as an override. LINKEDIN_API_VERSION optional (YYYYMM).
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { loadToken } from "./token-store.mjs";
 
 const API = "https://api.linkedin.com";
-const token = process.env.LINKEDIN_ACCESS_TOKEN;
-const author = process.env.LINKEDIN_PERSON_URN;
+let token = process.env.LINKEDIN_ACCESS_TOKEN;
+let author = process.env.LINKEDIN_PERSON_URN;
+let expiresAt = null;
 const version = process.env.LINKEDIN_API_VERSION || "202510";
 const dir = process.argv[2] || "queue";
 const MAX_ATTEMPTS = 3;
@@ -90,10 +93,20 @@ function escapeLittleText(s) {
 }
 
 async function main() {
-  if (!token || !author) throw new Error("LINKEDIN_ACCESS_TOKEN and LINKEDIN_PERSON_URN secrets are required.");
+  if ((!token || !author) && process.env.LINKEDIN_TOKEN_KEY) {
+    try {
+      const t = await loadToken(process.env.AUTH_DIR || "auth", process.env.LINKEDIN_TOKEN_KEY);
+      token = t.access_token; author = t.person_urn; expiresAt = t.expires_at;
+    } catch (e) {
+      throw new Error(`No usable token in auth/token.enc (${e.code === "ENOENT" ? "not created yet: run the LinkedIn login workflow" : "cannot decrypt: LINKEDIN_TOKEN_KEY changed?"}).`);
+    }
+  }
+  if (!token || !author) throw new Error("No LinkedIn token: run the 'LinkedIn login' workflow (and set the LINKEDIN_TOKEN_KEY secret).");
   await fs.mkdir(dir, { recursive: true });
   const now = Date.now();
-  const status = { last_run: new Date().toISOString(), posted: [], failed: [], token_ok: true };
+  const status = { last_run: new Date().toISOString(), posted: [], failed: [], token_ok: true,
+    token_expires: expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : null };
+  if (expiresAt && expiresAt < now) status.token_ok = false;
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".json") && !f.startsWith("_"));
 
   for (const f of files) {
