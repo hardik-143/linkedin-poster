@@ -1,0 +1,9 @@
+{
+  "id": "Content Pipeline/Queue/2026-12-09 linkedin lighthouse-issues.md",
+  "text": "I was saving every Lighthouse report my dashboard generated. Then I did the storage math and stopped.\n\nA full Lighthouse report is mostly not text. It carries screenshots as base64 images, including a full-page screenshot, plus every audit's raw data. Multiply that by every page, mobile and desktop, every run, and report storage grows faster than anything else in the app.\n\nWhat did I actually open those reports for? The list of things to fix.\n\nSo now the app keeps only that:\n\n→ After each run, pull the failing audits out of the JSON: title, score, display value and the top few affected items\n→ Store them as rows next to the run's scores. A few KB per run instead of megabytes\n→ Show them in the app as an issue list you can scan in seconds\n→ For the full report, an icon links out to PageSpeed Insights\n\nOne honest trade-off: that link runs a fresh test, not the exact run you stored. For a monitoring dashboard I'm fine with it. The trend lives in my scores, the detail lives in Google's tool.\n\nThen I deleted every stored report.\n\nDo you keep raw Lighthouse reports, or only the numbers you act on?\n\n#lighthouse #webperformance #nextjs #webdevelopment #seo",
+  "images": [
+    "https://raw.githubusercontent.com/hardik-143/linkedin-poster/content-assets/covers/2026-12-09-lighthouse-issues.png"
+  ],
+  "post_at": "2026-12-05T17:00:00+05:30",
+  "status": "pending"
+}
