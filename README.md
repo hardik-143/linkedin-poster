@@ -79,9 +79,13 @@ public/
 
 ## Posting from GitHub Actions (nothing runs on your computer)
 
-`.github/workflows/post-linkedin.yml` runs every 15 minutes and posts each item in `queue/*.json` on branch
-`content-assets` whose `post_at` has passed (`scripts/post-due.mjs`, no dependencies). Results go back into the
-same file (`status`, `post_url`) and `queue/_status.json` (`token_ok`, `token_expires`).
+`.github/workflows/post-linkedin.yml` runs every 15 minutes (`scripts/post-due.mjs`, no dependencies). It reads the
+Obsidian vault through the vault MCP server (secret `VAULT_TOKEN`), posts every note in `Content Pipeline/Queue` with
+`type: linkedin`, `status: scheduled` and a `post_date`/`post_time` (IST) in the past, and writes `status: posted` +
+`linkedin_url` (or `post_error`, and `status: failed` after 3 tries) back into the note. The run turns red when it gives
+up on a post or the token is dead. `queue/_status.json` on branch `content-assets` records the last run (`token_ok`,
+`token_expires`, `api_version`). The LinkedIn API version is picked automatically (last month's, stepping back if
+retired). Run the workflow by hand with "probe" ticked to check the token, API version and vault without posting.
 
 The LinkedIn token is created by the **LinkedIn login** workflow and stored encrypted in `auth/token.enc` on
 `content-assets` (AES-256-GCM, key from the `LINKEDIN_TOKEN_KEY` secret). `auth/token-meta.json` holds only the
