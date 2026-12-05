@@ -1,7 +1,9 @@
 {
-  "last_run": "2026-12-05T12:33:46.515Z",
+  "last_run": "2026-12-05T12:47:09.079Z",
   "posted": [],
   "failed": [],
   "token_ok": true,
-  "token_expires": "2027-02-03"
+  "token_expires": "2027-02-03",
+  "api_version": "202611",
+  "gave_up": []
 }
