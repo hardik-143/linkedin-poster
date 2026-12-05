@@ -18,7 +18,8 @@ export const config = {
     clientId: required("LINKEDIN_CLIENT_ID", process.env.LINKEDIN_CLIENT_ID),
     clientSecret: required("LINKEDIN_CLIENT_SECRET", process.env.LINKEDIN_CLIENT_SECRET),
     redirectUri: required("LINKEDIN_REDIRECT_URI", process.env.LINKEDIN_REDIRECT_URI),
-    apiVersion: process.env.LINKEDIN_API_VERSION ?? "202506",
+    // Last month's version: LinkedIn retires each version after about a year.
+    apiVersion: process.env.LINKEDIN_API_VERSION ?? (() => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; })(),
   },
   dbPath: path.resolve(process.cwd(), process.env.DB_PATH ?? "./data/linkedin-poster.db"),
   uploadDir: path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "./uploads"),

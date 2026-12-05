@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      probe:
+        description: "Only check the token and API version; post nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,6 +45,7 @@ jobs:
         env:
           LINKEDIN_TOKEN_KEY: ${{ secrets.LINKEDIN_TOKEN_KEY }}
           LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION }}
+          PROBE: ${{ inputs.probe && '1' || '' }}
         run: node _main/scripts/post-due.mjs queue
 
       - name: Save results

@@ -21,7 +21,11 @@ const API = "https://api.linkedin.com";
 let token = process.env.LINKEDIN_ACCESS_TOKEN;
 let author = process.env.LINKEDIN_PERSON_URN;
 let expiresAt = null;
-const version = process.env.LINKEDIN_API_VERSION || "202510";
+// LinkedIn retires each monthly API version after about a year and answers 426 NONEXISTENT_VERSION.
+// Start from last month (or LINKEDIN_API_VERSION) and step back a month at a time until one is active.
+const monthsAgo = (n) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - n); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+const stepBack = (v) => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 2, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+let version = process.env.LINKEDIN_API_VERSION || monthsAgo(1);
 const dir = process.argv[2] || "queue";
 const MAX_ATTEMPTS = 3;
 
@@ -35,7 +39,14 @@ const headers = (extra = {}) => ({
 class AuthError extends Error {}
 
 async function li(url, init) {
-  const res = await fetch(url, init);
+  let res = await fetch(url, init);
+  for (let tries = 0; res.status === 426 && url.startsWith(API) && tries < 12; tries++) {
+    const body = await res.text();
+    if (!body.includes("NONEXISTENT_VERSION")) throw new Error(`LinkedIn 426 on ${url.replace(API, "")}: ${body.slice(0, 400)}`);
+    const old = version; version = stepBack(version);
+    console.log(`LinkedIn API version ${old} is not active; trying ${version}`);
+    res = await fetch(url, { ...init, headers: { ...init?.headers, "LinkedIn-Version": version } });
+  }
   if (res.status === 401) throw new AuthError(`LinkedIn rejected the token (401). Reconnect and update LINKEDIN_ACCESS_TOKEN.`);
   if (!res.ok) throw new Error(`LinkedIn ${res.status} on ${url.replace(API, "")}: ${(await res.text()).slice(0, 400)}`);
   return res;
@@ -102,10 +113,17 @@ async function main() {
     }
   }
   if (!token || !author) throw new Error("No LinkedIn token: run the 'LinkedIn login' workflow (and set the LINKEDIN_TOKEN_KEY secret).");
+  if (process.env.PROBE) {
+    // Checks the token and finds an active API version without posting anything.
+    await li(`${API}/rest/images?action=initializeUpload`, { method: "POST", headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ initializeUploadRequest: { owner: author } }) });
+    console.log(`probe ok: token works, API version ${version} is active`);
+    return;
+  }
   await fs.mkdir(dir, { recursive: true });
   const now = Date.now();
   const status = { last_run: new Date().toISOString(), posted: [], failed: [], token_ok: true,
-    token_expires: expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : null };
+    token_expires: expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : null, api_version: null, gave_up: [] };
   if (expiresAt && expiresAt < now) status.token_ok = false;
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".json") && !f.startsWith("_"));
 
@@ -125,12 +143,19 @@ async function main() {
       Object.assign(item, { status: "failed", error: String(e.message || e), auth_error: e instanceof AuthError });
       status.failed.push(f);
       if (e instanceof AuthError) status.token_ok = false;
+      if (item.auth_error || item.attempts >= MAX_ATTEMPTS) status.gave_up.push(f);
       console.error(`failed ${f}: ${item.error}`);
     }
     await fs.writeFile(p, JSON.stringify(item, null, 2) + "\n");
     if (!status.token_ok) break;
   }
+  status.api_version = version;
   await fs.writeFile(path.join(dir, "_status.json"), JSON.stringify(status, null, 2) + "\n");
+  // A red run makes GitHub email the repo owner: only when an item is given up on or the token is dead.
+  if (status.gave_up.length || !status.token_ok) {
+    console.error(`::error::LinkedIn posting gave up on: ${status.gave_up.join(", ") || "(token)"}. See queue/*.json "error".`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch((e) => {
